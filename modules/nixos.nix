@@ -79,6 +79,16 @@
                 };
               };
               supportedFilesystems = [ "ntfs" ];
+
+              # Compressed RAM cache in front of disk swap: pages headed for
+              # swap get zstd-compressed in RAM first and only go to disk
+              # once the pool is full (LRU pages get written back).
+              zswap = {
+                enable = true;
+                compressor = "zstd";
+                maxPoolPercent = 20;
+                shrinkerEnabled = true;
+              };
             };
 
             nix = {

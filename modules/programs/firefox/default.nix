@@ -34,6 +34,7 @@
                 "browser.ml.chat.provider" = "https://gemini.google.com";
                 "browser.tabs.groups.enabled" = true;
                 "browser.tabs.groups.smart.enabled" = true;
+                "browser.tabs.unloadOnLowMemory" = true;
                 "browser.uidensity" = 1;
                 "browser.urlbar.resultMenu.keyboardAccessible" = false;
                 "devtools.chrome.enabled" = true;
