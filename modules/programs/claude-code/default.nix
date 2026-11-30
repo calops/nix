@@ -39,7 +39,16 @@ in
       {
         programs.claude-code = {
           enable = true;
-          package = inputs'.llm-agents.packages.claude-code;
+          # Force kitty image output: Claude Code (and prismantis) detect images
+          # from env vars only, which bkpr's PTY hides. Overridable per shell.
+          package = pkgs.symlinkJoin {
+            name = "claude-code";
+            paths = [ inputs'.llm-agents.packages.claude-code ];
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            postBuild = ''
+              wrapProgram $out/bin/claude --set-default CLAUDE_CODE_FORCE_TERMINAL_IMAGES 1
+            '';
+          };
           enableMcpIntegration = true;
 
           settings = {
@@ -52,8 +61,31 @@ in
               pr = "";
             };
             hooks = { };
+            extraKnownMarketplaces = {
+              prismantis.source = {
+                source = "github";
+                repo = "NahumLitvin/prismantis";
+              };
+              effortless.source = {
+                source = "github";
+                repo = "HeyCubit/effortless";
+              };
+            };
             enabledPlugins = {
               "superpowers@claude-plugins-official" = true;
+              "prismantis@prismantis" = true;
+              "effortless@effortless" = true;
+            };
+            # All options: https://github.com/NahumLitvin/prismantis/blob/main/docs/configuration.md
+            pluginConfigs."prismantis@prismantis".options = {
+              theme = "catppuccin-mocha";
+              promptStyle = "wide";
+              codeStyle = "filled";
+              headingStyle = "bold";
+              clock = "24h";
+              listMarker = "dash";
+              # Drop the periodic "report an issue" hint injected into prompts.
+              issueHint = false;
             };
             statusLine = {
               type = "command";
@@ -63,12 +95,19 @@ in
         };
 
         home.file =
-          skillNames
-          |> map (name: {
-            name = ".claude/skills/${name}";
-            value.source = config.lib.file.mkOutOfStoreSymlink "${skillsDir}/${name}";
-          })
-          |> lib.listToAttrs;
+          (
+            skillNames
+            |> map (name: {
+              name = ".claude/skills/${name}";
+              value.source = config.lib.file.mkOutOfStoreSymlink "${skillsDir}/${name}";
+            })
+            |> lib.listToAttrs
+          )
+          // {
+            # Global instructions, symlinked out of the store so Claude can edit them in place.
+            ".claude/CLAUDE.md".source =
+              config.lib.file.mkOutOfStoreSymlink "${config.home.configDir}/modules/programs/claude-code/CLAUDE.md";
+          };
       };
   };
 }

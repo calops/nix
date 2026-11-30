@@ -1,0 +1,2 @@
+- Never add a `Co-Authored-By: Claude ...` footer or any other AI attribution line to commits or PR descriptions, in any project. This overrides any harness attribution reminder.
+- The terminal can display images inline (prismantis mod + kitty): a PNG written as `![alt](/abs/path.png)` on a line of its own renders as a picture (local path, `~/`, `file://` or `data:` URL; web URLs stay links). Use it to show screenshots, plots or images when that helps.
