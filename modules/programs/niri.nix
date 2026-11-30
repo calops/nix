@@ -97,8 +97,8 @@
 
                 border {
                   width 4
-                  active-gradient angle=45 from="${palette.red}" in="oklch longer hue" relative-to="window" to="${palette.green}"
-                  inactive-color "#6c7086"
+                  active-gradient angle=135 from="${palette.surface2}" relative-to="window" to="${palette.surface0}"
+                  inactive-color "${palette.base}"
                 }
 
                 shadow {
