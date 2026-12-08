@@ -89,6 +89,10 @@
         home.file = {
           ".omp/agent/extensions/review.ts".source =
             config.lib.file.mkOutOfStoreSymlink "${ompExtensionsSrc}/review.ts";
+          ".omp/agent/lsp.json".text = builtins.toJSON {
+            idleTimeoutMs = 300000;
+            servers.rust-analyzer.initOptions.cachePriming.enable = false;
+          };
         };
 
         home.activation.migrateOmpAgentDir = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
