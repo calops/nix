@@ -65,7 +65,11 @@ u8 g_stack F0BA5  # layers
 u8 g_ticket F145  # ticket
 u8 g_chevron 203A # single right angle quote
 u8 g_ctx F035B    # memory chip
-u8 g_limit F051F  # timer-sand
+u8 g_limit F051F  # timer-sand, for unknown usage windows
+u8 g_limit_5h F0152    # clock-fast
+u8 g_limit_7d F0A33    # calendar-week
+u8 g_limit_spend F0584 # wallet
+u8 g_limit_fable F05DA # book-open-page-variant
 u8 g_cost F155    # dollar
 u8 g_clock F017
 u8 g_cache_read F095E  # database-export
@@ -315,6 +319,50 @@ human_until() { # epoch -> time left, coarse: 3d4h / 2h13m / 13m
 state_dir="${XDG_RUNTIME_DIR:-/tmp}/claude-statusline"
 mkdir -p "$state_dir" 2>/dev/null
 
+# Per-model weekly windows (Fable has its own meter) aren't in the statusLine
+# payload, only in the account usage endpoint that /usage reads. Fetched with
+# Claude Code's own OAuth token, cached and refreshed in the background so a
+# render never waits on the network. Only for subscribers (rate limits seen);
+# an expired token is skipped, Claude Code refreshes it on its next request.
+usage_cache="$state_dir/usage.json"
+creds="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json"
+if [ -n "${rl_5h:-}${rl_7d:-}" ] && [ -z "${CLAUDE_STATUSLINE_READONLY:-}" ] && [ -r "$creds" ] &&
+  command -v curl >/dev/null; then
+  lock="$usage_cache.lock"
+  mtime=$(stat -c %Y "$usage_cache" 2>/dev/null || echo 0)
+  [ -d "$lock" ] && ((now - $(stat -c %Y "$lock" 2>/dev/null || echo 0) > 60)) && rmdir "$lock" 2>/dev/null
+  if ((now - mtime > ${CLAUDE_STATUSLINE_USAGE_TTL:-300})) && mkdir "$lock" 2>/dev/null; then
+    (
+      tok=$(jq -r '.claudeAiOauth | select((.expiresAt // 0) > now * 1000) | .accessToken // empty' "$creds" 2>/dev/null)
+      # Token passed on stdin (curl -H @-) so it never shows up in ps.
+      if [ -n "$tok" ] && printf 'Authorization: Bearer %s\n' "$tok" |
+        curl -sf -m 15 -H @- -H 'anthropic-beta: oauth-2025-04-20' \
+          https://api.anthropic.com/api/oauth/usage -o "$usage_cache.tmp" &&
+        jq -e 'type == "object"' "$usage_cache.tmp" >/dev/null 2>&1; then
+        mv "$usage_cache.tmp" "$usage_cache"
+      else
+        # Offline, expired token...: back off for a TTL instead of retrying
+        # on every render.
+        rm -f "$usage_cache.tmp"
+        if [ -e "$usage_cache" ]; then touch "$usage_cache"; else echo '{}' >"$usage_cache"; fi
+      fi
+      rmdir "$lock"
+    ) </dev/null >/dev/null 2>&1 &
+  fi
+fi
+
+# One "name:percent:resets_at" line per model-scoped window still running.
+model_windows=()
+if [ -r "$usage_cache" ]; then
+  mapfile -t model_windows < <(jq -r '
+    (.limits // [])[]
+    | select(type == "object" and .scope.model.display_name != null and .percent != null)
+    | ((.resets_at // "") | if . == "" then null else (sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z") | fromdateiso8601?) end) as $r
+    | select($r == null or $r > now)
+    | "\(.scope.model.display_name | ascii_downcase | gsub("[^a-z0-9]+"; "_")):\(.percent | round):\($r // "")"
+  ' "$usage_cache" 2>/dev/null)
+fi
+
 # Session token totals aren't in the payload (context_window only covers the
 # current context), so sum message usage from the transcripts. Each file's
 # byte offset and running totals are cached, so a render only parses the
@@ -415,11 +463,16 @@ fi
 
 # One pill per usage window, with the time until it resets.
 for win in "5h:${rl_5h:-}:${rl_5h_reset:-}" "7d:${rl_7d:-}:${rl_7d_reset:-}" \
-  "spend:${rl_spend:-}:${rl_spend_reset:-}"; do
+  "spend:${rl_spend:-}:${rl_spend_reset:-}" "${model_windows[@]}"; do
   IFS=: read -r name v resets_at <<<"$win"
   [ -z "$v" ] && continue
   bar "$v"
-  p="${F[sky]:-}${g_limit} ${F[overlay2]:-}${name} ${bar} ${F[$(pct_color "$v")]:-}${v}%"
+  # Each window gets its own icon; unknown ones fall back to the hourglass.
+  icon_var="g_limit_${name}"
+  # Known windows show just their icon; unknown ones keep their name.
+  if [ -n "${!icon_var:-}" ]; then p="${F[sky]:-}${!icon_var} ${bar}"
+  else p="${F[sky]:-}${g_limit} ${F[overlay2]:-}${name} ${bar}"; fi
+  p+=" ${F[$(pct_color "$v")]:-}${v}%"
   [ -n "$resets_at" ] && p+=" ${F[overlay1]:-}${g_reset} $(human_until "$resets_at")"
   pill center1 "$p"
 done

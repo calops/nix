@@ -24,6 +24,7 @@ in
           pkgs.jq
           pkgs.git
           pkgs.coreutils
+          pkgs.curl
           # The wrapped gh, so a work repo's PR lookups use its own account.
           config.programs.gh.package
         ];
