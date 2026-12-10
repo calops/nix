@@ -26,6 +26,9 @@ is the discipline: keep it short, say one thing, prefer the plain word.
 - **Problem first, then the fix.** State what is wrong, then what to do. The reason only earns a sentence when it is not
   obvious from the problem. For a trivial note a fragment is fine ("extract this?").
 - **Prefer "we"** for code and repo talk, the codebase is shared. Drop it in replies to people outside the team.
+  "We" is for what people do to the code (add, drop, merge, test). When the code is the one acting (takes, returns,
+  raises), it is the subject: "The function could take `model`", not "We could take `model`". A rename or refactor
+  reads fine with a neutral subject: "`_find` could be renamed to `find`".
 - **Use contractions.** "isn't", "doesn't", "can't", "I'm". Spelling them out reads stiff and formal.
 - **No em or en dashes, ever.** See the table for what to use instead.
 - **Backtick every code identifier**: `variable`, `function()`, `table.column`, filenames.
@@ -75,6 +78,11 @@ same way (and it does)", "this can (and will) drift".
 | "Additionally,", "Furthermore,", "Moreover," | "Also," or nothing |
 | "This ensures that", "This allows us to" | "so ...", "which ..." |
 | "In summary,", closing recap | stop when the point is made |
+| "exercised", "exercises the path" | "tested", "covered", "run" |
+| "`X` holds this pairing" | "`X` has this pairing", "this pairing is already in `X`" |
+| figurative verbs ("hanging fields on", "trips the stop") | the literal verb ("adding fields to", "stops") |
+| clipped noun phrases ("a gone ortho") | full phrase ("a deleted ortho") |
+| "the GET decides ..." | name the function: "`get_or_create` decides ..." |
 
 "Let's not X" is fine as a prohibition ("Let's not test a negative like that"). It is only "Let's" as a task opener that
 reads wrong.
@@ -126,6 +134,19 @@ Offering two ways out instead of dictating one:
 >
 > Good: `import_template` doesn't seed a row for a node type created through `DefineNodeType`, and those are exactly the
 > rows this can't lock. Locking the `NodeType` rows instead would close it.
+
+## Drafting review comments for someone else's PR
+
+- **One sentence is often enough.** State the problem. Add the fix only when it isn't obvious from the problem.
+- **State an obvious point flatly.** No question, no cost figure: "The job already checks the COG beforehand, no need
+  to check it again once per anomaly.", not "so this is one extra S3 `HEAD` per anomaly. Could the job pass ... ?"
+- **Ask a real question when the author may have a reason**: "Is this needed by something specific?", "could
+  (should?) be logged".
+- **One finding in two places gets two comments**: the explanation in the first, "Same as ..." or "Same here, ..." in
+  the second. Add a `suggestion` block when the fix is a small text change.
+- **Show the code with the draft.** Put the snippet (and the code it duplicates, if any) next to each draft without
+  waiting to be asked.
+- **Check the finding against the code before drafting**, and say so when a finding is weak enough to skip.
 
 ## Format vs voice
 
