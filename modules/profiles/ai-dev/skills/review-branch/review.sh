@@ -148,8 +148,11 @@ review_status() {
 	fi
 
 	comments=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER/reviews/$(jq -r '.id' <<<"$review")/comments?per_page=100")
-	jq -n --arg url "$PR_URL" --arg head "$PR_HEAD" --argjson number "$PR_NUMBER" --argjson review "$review" \
-		--argjson comments "$comments" '
+	# The review and its comments go through stdin: as --argjson values a large review
+	# exceeds the per-argument limit ("Argument list too long").
+	printf '%s\n%s\n' "$review" "$comments" \
+		| jq -n --arg url "$PR_URL" --arg head "$PR_HEAD" --argjson number "$PR_NUMBER" '
+		input as $review | input as $comments |
 		{
 		  pullRequest: $number,
 		  url: $url,
