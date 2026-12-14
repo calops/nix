@@ -56,17 +56,16 @@
             task.enableLsp = true;
             modelRoles = {
               default = "openai-codex/gpt-6.2-sol";
-              plan = "openai-codex/gpt-6.2-sol";
+              plan = "openai-codex/gpt-6.3-astra";
               task = "openai-codex/gpt-6.2-sol";
-              smol = "openai-codex/gpt-5.6-terra";
-              slow = "openai-codex/gpt-6.2-astra";
+              smol = "openai-codex/gpt-6.1-terra";
+              slow = "openai-codex/gpt-6.3-astra";
               vision = "openai-codex/gpt-6.2-sol";
               tiny = "openai-codex/gpt-6-luna";
             };
             enabledModels = [
               "opencode-go/*"
-              "google/gemini-3*"
-              "openai-codex/gpt-5*"
+              "google/gemini-4*"
               "openai-codex/gpt-6*"
             ];
             defaultThinkingLevel = "auto";

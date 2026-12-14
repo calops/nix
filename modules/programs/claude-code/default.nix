@@ -67,15 +67,10 @@ in
                 source = "github";
                 repo = "NahumLitvin/prismantis";
               };
-              effortless.source = {
-                source = "github";
-                repo = "HeyCubit/effortless";
-              };
             };
             enabledPlugins = {
               "superpowers@claude-plugins-official" = true;
               "prismantis@prismantis" = true;
-              "effortless@effortless" = true;
             };
             # All options: https://github.com/NahumLitvin/prismantis/blob/main/docs/configuration.md
             pluginConfigs."prismantis@prismantis".options = {
